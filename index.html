@@ -107,13 +107,13 @@ window.editRecord=(kind,id)=>{
  if(kind==='meal'){
   const date=prompt('تاريخ الوجبات (YYYY-MM-DD):',item.date);if(date===null)return;
   const countText=prompt('عدد الوجبات:',String(item.count));if(countText===null)return;
-  const count=Number(countText);if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||!Number.isInteger(count)||count<1){alert('التاريخ أو عدد الوجبات غير صحيح.');return}
+  const count=Number(countText);if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isInteger(count)||count<1){alert('التاريخ أو عدد الوجبات غير صحيح.');return}
   item.date=date;item.count=count;item.rate=price(date);item.total=count*item.rate;
  }else if(kind==='payment'){
   const amountText=prompt('مبلغ التحصيل:',String(item.amount));if(amountText===null)return;
   const amount=Number(amountText);if(!Number.isFinite(amount)||amount<=0){alert('مبلغ التحصيل غير صحيح.');return}
   const date=prompt('تاريخ التحصيل (YYYY-MM-DD):',item.date);if(date===null)return;
-  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)){alert('التاريخ غير صحيح.');return}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){alert('التاريخ غير صحيح.');return}
   const methods=['نقداً','العمقي','البسيري','الكريمي','تحويل آخر'];
   const methodText=prompt('طريقة الدفع: '+methods.join(' / '),item.method);if(methodText===null)return;
   if(!methods.includes(methodText)){alert('طريقة الدفع غير معتمدة.');return}
@@ -123,7 +123,7 @@ window.editRecord=(kind,id)=>{
   const amountText=prompt('مبلغ المصروف:',String(item.amount));if(amountText===null)return;
   const amount=Number(amountText);if(!type.trim()||!Number.isFinite(amount)||amount<=0){alert('بيانات المصروف غير صحيحة.');return}
   const date=prompt('تاريخ المصروف (YYYY-MM-DD):',item.date);if(date===null)return;
-  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)){alert('التاريخ غير صحيح.');return}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){alert('التاريخ غير صحيح.');return}
   const note=prompt('ملاحظات المصروف:',item.note||'');if(note===null)return;
   item.type=type.trim();item.amount=amount;item.date=date;item.note=note.trim();
  }
