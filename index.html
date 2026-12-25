@@ -99,7 +99,42 @@ window.selectAccount=id=>{$('mealAccount').value=id;$('paymentAccount').value=id
 $('saveMeal').onclick=()=>{const accountId=$('mealAccount').value,date=$('mealDate').value,count=Number($('count').value),a=db.accounts.find(x=>x.id===accountId);if(!a){alert('اختر حساب الموقع أولاً.');return}if(!date||!Number.isInteger(count)||count<1){alert('أدخل التاريخ وعدد الوجبات بشكل صحيح.');return}const rate=price(date);db.meals.push({id:Date.now(),accountId,contractor:a.contractor,area:a.area,homeowner:a.homeowner,date,count,rate,total:count*rate});$('count').value='';save();preview();alert('تم حفظ الوجبات في حساب '+a.homeowner+'.')}
 $('savePayment').onclick=()=>{const accountId=$('paymentAccount').value,amount=Number($('paymentAmount').value),date=$('paymentDate').value,method=$('paymentMethod').value;if(!db.accounts.some(a=>a.id===accountId)){alert('اختر الحساب الذي استلمت منه المبلغ.');return}if(!Number.isFinite(amount)||amount<=0||!date){alert('أدخل مبلغ التحصيل والتاريخ.');return}db.payments.push({id:Date.now(),accountId,amount,date,method});$('paymentAmount').value='';save();alert('تم حفظ التحصيل وربطه بالحساب المحدد.')}
 $('saveExpense').onclick=()=>{const type=$('expenseType').value.trim(),amount=Number($('expenseAmount').value),date=$('expenseDate').value;if(!type||!date||!Number.isFinite(amount)||amount<=0){alert('أدخل نوع المصروف والمبلغ والتاريخ.');return}db.expenses.push({id:Date.now(),type,amount,date,note:$('expenseNote').value.trim()});$('expenseType').value='';$('expenseAmount').value='';$('expenseNote').value='';save();alert('تم حفظ المصروف.')};
-function render(){renderAccounts();const m=db.meals.filter(x=>x.date===today),e=db.expenses.filter(x=>x.date===today),sales=m.reduce((s,x)=>s+x.total,0),cost=e.reduce((s,x)=>s+x.amount,0),debt=db.accounts.reduce((s,a)=>s+Math.max(0,totals(a.id).balance),0);$('todaySales').textContent=money(sales);$('todayExpenses').textContent=money(cost);$('net').textContent=money(sales-cost);$('debts').textContent=money(debt);const entries=[...db.meals.map(x=>({...x,kind:'meal',sort:x.id})),...db.payments.map(x=>({...x,kind:'payment',sort:x.id}))].sort((a,b)=>b.sort-a.sort).slice(0,12);$('mealList').innerHTML=entries.length?entries.map(x=>{const a=db.accounts.find(a=>a.id===x.accountId);return '<div class="record"><b>'+esc(a?.contractor||'حساب')+'</b> · '+esc(a?.area||'')+' · '+esc(a?.homeowner||'')+'<br>'+x.date+' · '+(x.kind==='meal'?x.count+' وجبة × '+money(x.rate)+' = <b>'+money(x.total)+'</b>':'تحصيل '+money(x.amount)+' · '+esc(x.method))+'</div>'}).join(''):'لا توجد تسجيلات بعد.';$('expenseList').innerHTML=db.expenses.length?db.expenses.slice(-8).reverse().map(x=>'<div class="record"><b>'+esc(x.type)+'</b> · '+money(x.amount)+'<br>'+x.date+(x.note?' · '+esc(x.note):'')+'</div>').join(''):'لا توجد مصروفات بعد.';$('reportSummary').textContent='عدد حسابات المواقع: '+db.accounts.length+' · إجمالي الوجبات المسجلة: '+money(db.meals.reduce((s,x)=>s+x.total,0))+' · إجمالي التحصيلات: '+money(db.payments.reduce((s,x)=>s+x.amount,0))+' · إجمالي المتبقي على الحسابات: '+money(debt)+'.';}
+function render(){renderAccounts();const m=db.meals.filter(x=>x.date===today),e=db.expenses.filter(x=>x.date===today),sales=m.reduce((s,x)=>s+x.total,0),cost=e.reduce((s,x)=>s+x.amount,0),debt=db.accounts.reduce((s,a)=>s+Math.max(0,totals(a.id).balance),0);$('todaySales').textContent=money(sales);$('todayExpenses').textContent=money(cost);$('net').textContent=money(sales-cost);$('debts').textContent=money(debt);const entries=[...db.meals.map(x=>({...x,kind:'meal',sort:x.id})),...db.payments.map(x=>({...x,kind:'payment',sort:x.id}))].sort((a,b)=>b.sort-a.sort).slice(0,12);$('mealList').innerHTML=entries.length?entries.map(x=>{const a=db.accounts.find(a=>a.id===x.accountId);return '<div class="record"><b>'+esc(a?.contractor||'حساب')+'</b> · '+esc(a?.area||'')+' · '+esc(a?.homeowner||'')+'<br>'+x.date+' · '+(x.kind==='meal'?x.count+' وجبة × '+money(x.rate)+' = <b>'+money(x.total)+'</b>':'تحصيل '+money(x.amount)+' · '+esc(x.method))+'<div class="actions"><button class="secondary" onclick="editRecord(\\''+x.kind+'\\','+x.id+')">تعديل</button><button class="secondary" onclick="deleteRecord(\\''+x.kind+'\\','+x.id+')">حذف</button></div></div>'}).join(''):'لا توجد تسجيلات بعد.';$('expenseList').innerHTML=db.expenses.length?db.expenses.slice(-8).reverse().map(x=>'<div class="record"><b>'+esc(x.type)+'</b> · '+money(x.amount)+'<br>'+x.date+(x.note?' · '+esc(x.note):'')+'<div class="actions"><button class="secondary" onclick="editRecord(\\'expense\\','+x.id+')">تعديل</button><button class="secondary" onclick="deleteRecord(\\'expense\\','+x.id+')">حذف</button></div></div>').join(''):'لا توجد مصروفات بعد.';$('reportSummary').textContent='عدد حسابات المواقع: '+db.accounts.length+' · إجمالي الوجبات المسجلة: '+money(db.meals.reduce((s,x)=>s+x.total,0))+' · إجمالي التحصيلات: '+money(db.payments.reduce((s,x)=>s+x.amount,0))+' · إجمالي المتبقي على الحسابات: '+money(debt)+'.';}
+// تعديل وحذف التسجيلات مع إعادة حساب الأرصدة تلقائياً.
+window.editRecord=(kind,id)=>{
+ const list=kind==='meal'?db.meals:kind==='payment'?db.payments:db.expenses;
+ const item=list.find(x=>String(x.id)===String(id));if(!item)return;
+ if(kind==='meal'){
+  const date=prompt('تاريخ الوجبات (YYYY-MM-DD):',item.date);if(date===null)return;
+  const countText=prompt('عدد الوجبات:',String(item.count));if(countText===null)return;
+  const count=Number(countText);if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||!Number.isInteger(count)||count<1){alert('التاريخ أو عدد الوجبات غير صحيح.');return}
+  item.date=date;item.count=count;item.rate=price(date);item.total=count*item.rate;
+ }else if(kind==='payment'){
+  const amountText=prompt('مبلغ التحصيل:',String(item.amount));if(amountText===null)return;
+  const amount=Number(amountText);if(!Number.isFinite(amount)||amount<=0){alert('مبلغ التحصيل غير صحيح.');return}
+  const date=prompt('تاريخ التحصيل (YYYY-MM-DD):',item.date);if(date===null)return;
+  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)){alert('التاريخ غير صحيح.');return}
+  const methods=['نقداً','العمقي','البسيري','الكريمي','تحويل آخر'];
+  const methodText=prompt('طريقة الدفع: '+methods.join(' / '),item.method);if(methodText===null)return;
+  if(!methods.includes(methodText)){alert('طريقة الدفع غير معتمدة.');return}
+  item.amount=amount;item.date=date;item.method=methodText;
+ }else{
+  const type=prompt('نوع المصروف:',item.type);if(type===null)return;
+  const amountText=prompt('مبلغ المصروف:',String(item.amount));if(amountText===null)return;
+  const amount=Number(amountText);if(!type.trim()||!Number.isFinite(amount)||amount<=0){alert('بيانات المصروف غير صحيحة.');return}
+  const date=prompt('تاريخ المصروف (YYYY-MM-DD):',item.date);if(date===null)return;
+  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)){alert('التاريخ غير صحيح.');return}
+  const note=prompt('ملاحظات المصروف:',item.note||'');if(note===null)return;
+  item.type=type.trim();item.amount=amount;item.date=date;item.note=note.trim();
+ }
+ save();alert('تم تعديل التسجيل وحفظ التغييرات.');
+};
+window.deleteRecord=(kind,id)=>{
+ const list=kind==='meal'?db.meals:kind==='payment'?db.payments:db.expenses;
+ const index=list.findIndex(x=>String(x.id)===String(id));if(index<0)return;
+ if(!confirm('هل تريد حذف هذا التسجيل نهائياً؟'))return;
+ list.splice(index,1);save();alert('تم حذف التسجيل وإعادة حساب الإجماليات.');
+};
 $('updateApp').onclick=async()=>{const btn=$('updateApp'),status=$('updateStatus');btn.disabled=true;btn.textContent='جارٍ التحديث...';status.textContent='يتم التحقق من أحدث إصدار. لا تغلق التطبيق.';try{if(!('serviceWorker'in navigator)){status.textContent='سيتم إعادة تحميل التطبيق.';window.location.reload();return}let reg=await navigator.serviceWorker.getRegistration();if(!reg)reg=await navigator.serviceWorker.register('/sw.js');await reg.update();const worker=reg.installing;if(worker)await new Promise(resolve=>{if(worker.state==='activated'||worker.state==='redundant')return resolve();worker.addEventListener('statechange',()=>{if(worker.state==='activated'||worker.state==='redundant')resolve()})});await navigator.serviceWorker.ready;status.textContent='تم التحقق. يجري فتح أحدث نسخة...';setTimeout(()=>window.location.reload(),500)}catch(error){status.textContent='تعذر التحديث الآن. تأكد من اتصال الإنترنت ثم حاول مرة أخرى.';btn.disabled=false;btn.textContent='إعادة المحاولة';}};
 $('exportData').onclick=()=>{const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download='zad-backup-'+today+'.json';a.click();URL.revokeObjectURL(u)};
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));save();preview();
