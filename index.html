@@ -65,7 +65,10 @@
 <p class="hint">بيانات زاد محفوظة محلياً على هذا الجهاز. احتفظ بنسخة احتياطية بشكل دوري.</p>
 <button class="primary" id="updateApp" type="button">تحديث التطبيق الآن</button>
 <p class="hint" id="updateStatus" aria-live="polite">اضغط هنا للتحقق من وجود تحديث وتثبيته.</p>
-<button class="secondary" id="exportData">تصدير نسخة احتياطية</button>
+<div class="actions"><button class="secondary" id="exportData">تصدير نسخة احتياطية</button><button class="secondary" id="restoreData" type="button">استعادة نسخة احتياطية</button></div>
+<input id="restoreFile" type="file" accept=".json,application/json" hidden>
+<div id="restorePreview" style="display:none;margin-top:12px"><div id="restoreSummary" class="notice" style="white-space:pre-line"></div><button class="primary" id="confirmRestore" type="button">تأكيد الاستعادة</button><div class="actions"><button class="secondary" id="cancelRestore" type="button">إلغاء</button></div></div>
+<div class="actions"><button class="secondary" id="undoRestore" type="button" style="display:none">التراجع عن آخر استعادة</button></div>
 <div class="notice" style="margin-top:14px">المزامنة السحابية غير مضافة حالياً.</div>
 </section>
 </main><nav class="bottom" id="bottomNav" aria-label="التنقل الرئيسي">
@@ -161,5 +164,74 @@ window.deleteRecord=(kind,id)=>{
 };
 $('updateApp').onclick=async()=>{const btn=$('updateApp'),status=$('updateStatus');btn.disabled=true;btn.textContent='جارٍ التحديث...';status.textContent='يتم التحقق من أحدث إصدار. لا تغلق التطبيق.';try{if(!('serviceWorker'in navigator)){status.textContent='سيتم إعادة تحميل التطبيق.';window.location.reload();return}let reg=await navigator.serviceWorker.getRegistration();if(!reg)reg=await navigator.serviceWorker.register('/sw.js');await reg.update();const worker=reg.installing;if(worker)await new Promise(resolve=>{if(worker.state==='activated'||worker.state==='redundant')return resolve();worker.addEventListener('statechange',()=>{if(worker.state==='activated'||worker.state==='redundant')resolve()})});await navigator.serviceWorker.ready;status.textContent='تم التحقق. يجري فتح أحدث نسخة...';setTimeout(()=>window.location.reload(),500)}catch(error){status.textContent='تعذر التحديث الآن. تأكد من اتصال الإنترنت ثم حاول مرة أخرى.';btn.disabled=false;btn.textContent='إعادة المحاولة';}};
 $('exportData').onclick=()=>{const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download='zad-backup-'+today+'.json';a.click();URL.revokeObjectURL(u)};
+// استعادة النسخة الاحتياطية: دمج آمن يضيف الناقص ولا يحذف أو يستبدل سجلاً موجوداً.
+const undoKey=key+'_before_restore';
+function readBackup(text){
+ const fail=m=>{throw new Error(m)},isObj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v),optText=v=>v===undefined||v===null||typeof v==='string';
+ let data;try{data=JSON.parse(text.replace(/^\uFEFF/,''))}catch(e){fail('الملف تالف أو ليس بصيغة JSON.')}
+ if(!isObj(data)||!Array.isArray(data.meals)||!Array.isArray(data.expenses)||['accounts','payments'].some(k=>data[k]!==undefined&&!Array.isArray(data[k])))fail('هذا الملف ليس نسخة احتياطية من تطبيق زاد.');
+ const out={meals:data.meals,expenses:data.expenses,accounts:data.accounts||[],payments:data.payments||[]};
+ const isDate=v=>typeof v==='string'&&/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v),positive=v=>Number.isFinite(v)&&v>0;
+ const check=(list,name,idOk,valid)=>{const seen=new Set();list.forEach((x,i)=>{if(!isObj(x)||!idOk(x.id)||!valid(x))fail('بيانات غير صحيحة في '+name+'، السجل رقم '+(i+1)+'.');if(seen.has(x.id))fail('يوجد سجل مكرر في '+name+'، السجل رقم '+(i+1)+'.');seen.add(x.id)})};
+ const numberId=v=>Number.isSafeInteger(v)&&v>0;
+ check(out.accounts,'الحسابات',v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,64}$/.test(v),a=>[a.contractor,a.area,a.homeowner,a.phone,a.createdAt].every(optText));
+ const ids=new Set(out.accounts.map(a=>a.id));
+ check(out.meals,'الوجبات',numberId,m=>isDate(m.date)&&Number.isInteger(m.count)&&m.count>0&&positive(m.rate)&&m.total===m.count*m.rate&&[m.contractor,m.area,m.homeowner].every(optText)&&(!m.accountId||ids.has(m.accountId)));
+ check(out.payments,'التحصيلات',numberId,x=>isDate(x.date)&&positive(x.amount)&&typeof x.method==='string'&&ids.has(x.accountId));
+ check(out.expenses,'المصروفات',numberId,x=>isDate(x.date)&&positive(x.amount)&&typeof x.type==='string'&&optText(x.note));
+ if(!out.accounts.length&&!out.meals.length&&!out.payments.length&&!out.expenses.length)fail('الملف لا يحتوي على أي بيانات.');
+ return out;
+}
+function mergeBackup(current,backup){
+ const copy=v=>JSON.parse(JSON.stringify(v)),result=copy(current),incoming=copy(backup),added={accounts:0,meals:0,payments:0,expenses:0};
+ let conflicts=0,phones=0;
+ const sameSite=(a,b)=>['contractor','area','homeowner'].every(k=>(a[k]||'')===(b[k]||'')),map=new Map();
+ const freeId=id=>{let n=id,i=1;while(result.accounts.some(a=>a.id===n))n=id.slice(0,55)+'-r'+(i++);return n};
+ const addAccount=a=>{a.id=freeId(a.id);result.accounts.push(a);added.accounts++;return a};
+ incoming.accounts.forEach(a=>{const original=a.id,found=result.accounts.find(x=>x.id===a.id&&sameSite(x,a))||result.accounts.find(x=>sameSite(x,a));
+  if(found){if(!found.phone&&a.phone){found.phone=a.phone;phones++}map.set(original,found.id)}else map.set(original,addAccount(a).id)});
+ incoming.meals.forEach(m=>{if(m.accountId)m.accountId=map.get(m.accountId);else{const a=result.accounts.find(x=>sameSite(x,m))||addAccount({id:'acc-'+m.id,contractor:m.contractor,area:m.area,homeowner:m.homeowner,createdAt:m.date});m.accountId=a.id}});
+ incoming.payments.forEach(x=>x.accountId=map.get(x.accountId));
+ const stable=o=>JSON.stringify(Object.keys(o).sort().map(k=>[k,o[k]]));
+ ['meals','payments','expenses'].forEach(kind=>{const byId=new Map(result[kind].map(x=>[x.id,x]));incoming[kind].forEach(x=>{const old=byId.get(x.id);if(!old){result[kind].push(x);added[kind]++}else if(stable(old)!==stable(x))conflicts++})});
+ return{result,added,conflicts,phones,changes:added.accounts+added.meals+added.payments+added.expenses+phones};
+}
+function remaining(data){return data.accounts.reduce((s,a)=>{const sum=(list,f)=>list.filter(x=>x.accountId===a.id).reduce((t,x)=>t+x[f],0);return s+Math.max(0,sum(data.meals,'total')-sum(data.payments,'amount'))},0)}
+let pendingBackup=null;
+function closeRestore(){pendingBackup=null;$('restorePreview').style.display='none';$('restoreFile').value=''}
+function showUndo(){$('undoRestore').style.display=localStorage.getItem(undoKey)?'inline-block':'none'}
+function applyData(raw){localStorage.setItem(key,raw);if(localStorage.getItem(key)!==raw)throw new Error('write failed');db=JSON.parse(raw);render()}
+$('restoreData').onclick=()=>{closeRestore();$('restoreFile').click()};
+$('cancelRestore').onclick=closeRestore;
+$('restoreFile').onchange=async()=>{const file=$('restoreFile').files[0];closeRestore();if(!file)return;
+ try{
+  if(file.size>5*1024*1024)throw new Error('الملف أكبر من الحد المسموح (5 ميجابايت).');
+  const backup=readBackup(await file.text()),m=mergeBackup(db,backup);pendingBackup=backup;
+  const counts=d=>'الحسابات: '+d.accounts.length+' · الوجبات: '+d.meals.length+' · التحصيلات: '+d.payments.length+' · المصروفات: '+d.expenses.length;
+  const dates=[...backup.meals,...backup.payments,...backup.expenses].map(x=>x.date).sort();
+  $('restoreSummary').textContent=['ملف النسخة: '+file.name,'محتوى الملف — '+counts(backup),dates.length?'من تاريخ '+dates[0]+' إلى '+dates[dates.length-1]:'','',
+   'سيضاف إلى بياناتك — '+counts({accounts:{length:m.added.accounts},meals:{length:m.added.meals},payments:{length:m.added.payments},expenses:{length:m.added.expenses}}),
+   m.phones?'أرقام جوال ستضاف لحسابات بلا رقم: '+m.phones:'',
+   m.conflicts?'سجلات مختلفة عن الموجود: '+m.conflicts+' (ستبقى بياناتك الحالية كما هي)':'',
+   'إجمالي المتبقي على الحسابات: الآن '+money(remaining(db))+' · بعد الاستعادة '+money(remaining(m.result)),'',
+   m.changes?'لن يُحذف أي سجل. تنبيه: ما حذفته بعد أخذ هذه النسخة سيعود.':'كل ما في الملف موجود بالفعل، ولا يوجد ما يضاف.'].filter((x,i,a)=>x||a[i-1]).join('\n');
+  $('confirmRestore').style.display=m.changes?'block':'none';$('restorePreview').style.display='block';
+ }catch(e){alert('تعذرت الاستعادة: '+(/[\u0600-\u06FF]/.test(e.message)?e.message:'تعذرت قراءة الملف.')+'\nلم يتغير شيء في بياناتك.')}
+};
+$('confirmRestore').onclick=()=>{if(!pendingBackup)return;
+ if(!confirm('هل تريد دمج النسخة الاحتياطية مع بياناتك الحالية؟'))return;
+ const before=JSON.stringify(db),after=JSON.stringify(mergeBackup(db,pendingBackup).result);
+ try{localStorage.setItem(undoKey,JSON.stringify({before,after}))}catch(e){alert('تعذر حفظ نسخة أمان من بياناتك الحالية، لذلك لم تتم الاستعادة.');return}
+ try{applyData(after)}catch(e){try{applyData(before)}catch(x){db=JSON.parse(before)}alert('حدث خطأ أثناء الاستعادة، وأعيدت بياناتك السابقة.');showUndo();return}
+ closeRestore();showUndo();alert('تمت الاستعادة بنجاح. يمكنك التراجع من زر «التراجع عن آخر استعادة».')
+};
+$('undoRestore').onclick=()=>{
+ try{const snap=JSON.parse(localStorage.getItem(undoKey));
+  const changed=JSON.stringify(db)!==snap.after;
+  if(!confirm(changed?'تنبيه: عدّلت بياناتك بعد الاستعادة. التراجع سيحذف كل ما أضفته أو عدلته بعدها. صدّر نسخة احتياطية أولاً. هل تريد المتابعة؟':'هل تريد الرجوع إلى بياناتك كما كانت قبل آخر استعادة؟'))return;
+  applyData(snap.before);localStorage.removeItem(undoKey);closeRestore();showUndo();alert('تم الرجوع إلى البيانات السابقة.')
+ }catch(e){alert('تعذر التراجع. لم تُحذف نسخة الأمان.')}
+};
+showUndo();
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));save();preview();
 </script></body></html>
