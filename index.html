@@ -27,6 +27,7 @@
 <button class="home-action" data-go="meals">تسجيل وجبات اليوم</button>
 <button class="home-action" data-go="payments">تسجيل تحصيل</button>
 <button class="home-action" data-go="expenses">إضافة مصروف</button>
+<button class="home-action" data-go="advisor" style="grid-column:1/-1">مستشار زاد الذكي</button>
 </div>
 </section>
 <section class="panel" id="accounts">
@@ -66,6 +67,15 @@
 <p class="hint" id="invoiceRange"></p>
 <canvas id="invoiceCanvas" style="width:100%;height:auto;border:1px solid #c4ceda;border-radius:8px;background:#fff"></canvas>
 <div class="actions"><button class="secondary" id="invoicePrint" type="button">طباعة</button><button class="secondary" id="invoicePdf" type="button">حفظ PDF</button><button class="secondary" id="invoiceCopy" type="button">نسخ</button><button class="secondary" id="invoiceShare" type="button">مشاركة</button><button class="secondary" id="invoiceBack" type="button">رجوع للكشف</button></div></section>
+<section class="panel" id="advisor">
+<h2 class="section-title">مستشار زاد الذكي</h2>
+<div class="notice">إجابات محسوبة على هاتفك من بياناتك. تعمل دون إنترنت، ولا يُرسل منها شيء.</div>
+<div class="actions"><button class="secondary" type="button" data-advisor="remaining">كم إجمالي المبالغ المتبقية؟</button></div>
+<div class="actions"><button class="secondary" type="button" data-advisor="open">ما الحسابات التي لديها مبالغ متبقية؟</button></div>
+<div class="actions"><button class="secondary" type="button" data-advisor="expenses">كم بلغت مصروفاتي؟</button></div>
+<div class="actions"><button class="secondary" type="button" data-advisor="months">هل مبيعات هذا الشهر أفضل من الماضي؟</button></div>
+<div id="advisorAnswer" style="margin-top:14px"></div>
+</section>
 <section class="panel" id="settings">
 <h2 class="section-title">الإعدادات والنسخ الاحتياطي</h2>
 <p class="hint">بيانات زاد محفوظة محلياً على هذا الجهاز. احتفظ بنسخة احتياطية بشكل دوري.</p>
@@ -263,4 +273,5 @@ showUndo();
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));save();preview();
 </script>
 <img id="invoicePrintImage" alt="">
-<script src="invoice.js"></script></body></html>
+<script src="invoice.js"></script>
+<script src="advisor.js"></script></body></html>
