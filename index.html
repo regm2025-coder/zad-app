@@ -12,7 +12,8 @@
 .home-action{min-height:76px;border:1px solid var(--line);border-radius:15px;background:#e1e6ed;color:var(--green);font-weight:700;padding:12px;box-shadow:0 4px 14px #26364a12}
 .panel{display:none}.panel.active{display:block}
 @media(max-width:370px){.nav-item{font-size:9px}.nav-item .nav-icon{font-size:16px}}.panel{display:none;background:#e1e6ed;border:1px solid var(--line);border-radius:18px;padding:16px}.panel.active{display:block}.field{display:grid;gap:6px;margin:12px 0}.field label{font-size:13px;color:#526174}.field input,.field select{width:100%;padding:12px;border:1px solid #c4ceda;border-radius:11px;background:#e1e6ed;min-height:45px}.primary{width:100%;border:0;border-radius:12px;padding:13px;background:var(--green);color:#fff;font-weight:700;margin-top:8px}.secondary{border:1px solid var(--green);background:#e1e6ed;color:var(--green);border-radius:10px;padding:10px}.hint{color:var(--muted);font-size:12px;line-height:1.7}.empty{padding:18px;text-align:center;color:var(--muted);font-size:13px}.record{padding:12px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.8}.record:last-child{border:0}.record b{color:var(--green)}.notice{background:#dce6f0;border:1px solid #b9cbdc;padding:12px;border-radius:12px;font-size:12px;line-height:1.7}.bottom{position:fixed;bottom:0;left:0;right:0;z-index:20;background:#26364a;border-top:1px solid #40536b;padding:7px 4px calc(7px + env(safe-area-inset-bottom));display:flex;justify-content:space-around;gap:2px;box-shadow:0 -5px 18px #18263835}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}.actions button{font-size:12px}.balance{font-weight:bold;color:var(--red)}@media(min-width:600px){.stats{grid-template-columns:repeat(4,1fr)}}
-</style></head>
+</style><style>#invoicePrintImage{display:none}@media print{body.printing-invoice>*{display:none!important}body.printing-invoice{background:#fff!important;margin:0;padding:0}body.printing-invoice>#invoicePrintImage{display:block!important;width:100%;max-height:100vh;object-fit:contain}@page{size:A4;margin:0}}</style>
+</head>
 <body>
 <header class="top"><div class="brand"><div class="mark">ز</div><div><h1>زاد</h1><p>إدارة الصبوح والحسابات والمصروفات</p></div></div><div class="today" id="today"></div></header>
 <main class="wrap">
@@ -37,7 +38,7 @@
 <div class="field"><label>اسم المقاول</label><input id="contractor" placeholder="مثال: سعيد"></div><div class="field"><label>المنطقة</label><input id="area" placeholder="مثال: دمون"></div><div class="field"><label>صاحب البيت / الموقع</label><input id="homeowner" placeholder="مثال: شهاب"></div><div class="field"><label>رقم جوال المقاول</label><input id="contractorPhone" type="tel" inputmode="tel" placeholder="مثال: 77xxxxxxx"></div><button class="primary" id="createAccount">إنشاء حساب الموقع</button>
 
 </section>
-<section class="panel" id="accountDetail"><h2 class="section-title">كشف حساب المقاول</h2><div id="accountDetailBody" class="empty">اختر حساباً لعرض كشفه.</div><div id="accountTools" class="actions" style="display:none"><button class="secondary" onclick="copyStatement()">نسخ الكشف</button><button class="secondary" onclick="shareStatement()">مشاركة الكشف</button><button class="secondary" onclick="printStatement()">طباعة / حفظ PDF</button><button class="secondary" onclick="preparePdfShare()">مشاركة ملف PDF</button><button class="secondary" onclick="openWhatsApp()">واتساب</button><button class="secondary" onclick="callContractor()">اتصال</button><button class="secondary" onclick="sendReminder()">رسالة تذكير SMS</button><button class="secondary" onclick="editContractorPhone()">تعديل رقم الجوال</button></div><div id="reminderBox" style="display:none"><div class="field"><label for="reminderText">نص رسالة التذكير (يمكنك تعديله)</label><textarea id="reminderText" rows="7" style="width:100%;padding:12px;border:1px solid #c4ceda;border-radius:11px;background:#e1e6ed;font:inherit;line-height:1.7;resize:vertical"></textarea></div><p class="hint">لن تُرسل الرسالة تلقائياً. راجعها في تطبيق الرسائل ثم اضغط «إرسال» من هاتفك.</p><button class="primary" type="button" onclick="openReminderSms()">فتح تطبيق الرسائل</button><div class="actions"><button class="secondary" type="button" onclick="closeReminder()">إلغاء</button></div></div></section>
+<section class="panel" id="accountDetail"><h2 class="section-title">كشف حساب المقاول</h2><div id="accountDetailBody" class="empty">اختر حساباً لعرض كشفه.</div><div id="accountTools" class="actions" style="display:none"><button class="secondary" id="openInvoice" type="button">الفاتورة الأسبوعية</button><button class="secondary" onclick="copyStatement()">نسخ الكشف</button><button class="secondary" onclick="shareStatement()">مشاركة الكشف</button><button class="secondary" onclick="printStatement()">طباعة / حفظ PDF</button><button class="secondary" onclick="preparePdfShare()">مشاركة ملف PDF</button><button class="secondary" onclick="openWhatsApp()">واتساب</button><button class="secondary" onclick="callContractor()">اتصال</button><button class="secondary" onclick="sendReminder()">رسالة تذكير SMS</button><button class="secondary" onclick="editContractorPhone()">تعديل رقم الجوال</button></div><div id="reminderBox" style="display:none"><div class="field"><label for="reminderText">نص رسالة التذكير (يمكنك تعديله)</label><textarea id="reminderText" rows="7" style="width:100%;padding:12px;border:1px solid #c4ceda;border-radius:11px;background:#e1e6ed;font:inherit;line-height:1.7;resize:vertical"></textarea></div><p class="hint">لن تُرسل الرسالة تلقائياً. راجعها في تطبيق الرسائل ثم اضغط «إرسال» من هاتفك.</p><button class="primary" type="button" onclick="openReminderSms()">فتح تطبيق الرسائل</button><div class="actions"><button class="secondary" type="button" onclick="closeReminder()">إلغاء</button></div></div></section>
 <section class="panel" id="meals">
 <h2 class="section-title">تسجيل الوجبات</h2>
 <h3 class="section-title">تسجيل وجبات للحساب المحدد</h3>
@@ -60,9 +61,25 @@
 
 <div id="reportSummary" class="notice"></div>
 </section>
+<section class="panel" id="invoice"><h2 class="section-title">الفاتورة الأسبوعية</h2>
+<div class="field"><label for="invoiceWeek">اختر أي يوم من الأسبوع المطلوب</label><input id="invoiceWeek" type="date"></div>
+<p class="hint" id="invoiceRange"></p>
+<canvas id="invoiceCanvas" style="width:100%;height:auto;border:1px solid #c4ceda;border-radius:8px;background:#fff"></canvas>
+<div class="actions"><button class="secondary" id="invoicePrint" type="button">طباعة</button><button class="secondary" id="invoicePdf" type="button">حفظ PDF</button><button class="secondary" id="invoiceCopy" type="button">نسخ</button><button class="secondary" id="invoiceShare" type="button">مشاركة</button><button class="secondary" id="invoiceBack" type="button">رجوع للكشف</button></div></section>
 <section class="panel" id="settings">
 <h2 class="section-title">الإعدادات والنسخ الاحتياطي</h2>
 <p class="hint">بيانات زاد محفوظة محلياً على هذا الجهاز. احتفظ بنسخة احتياطية بشكل دوري.</p>
+<h3 class="section-title">بيانات المطبخ (تظهر في الفاتورة)</h3>
+<div class="field"><label for="kitchen_name">اسم المطبخ</label><input id="kitchen_name" type="text" maxlength="60"></div>
+<div class="field"><label for="kitchen_owner">اسم صاحب المطبخ</label><input id="kitchen_owner" type="text" maxlength="60"></div>
+<div class="field"><label for="kitchen_phone">رقم الهاتف</label><input id="kitchen_phone" type="tel" maxlength="60"></div>
+<div class="field"><label for="kitchen_amqi">رقم حساب العمقي</label><input id="kitchen_amqi" type="text" maxlength="60"></div>
+<div class="field"><label for="kitchen_basiri">رقم حساب الباسيري</label><input id="kitchen_basiri" type="text" maxlength="60"></div>
+<img id="kitchenLogoPreview" alt="شعار المطبخ" style="display:none;max-width:120px;max-height:120px;margin:8px 0;border-radius:12px">
+<input id="logoFile" type="file" accept="image/*" hidden>
+<div class="actions"><button class="secondary" id="pickLogo" type="button">اختيار شعار من المعرض</button><button class="secondary" id="removeLogo" type="button">حذف الشعار</button></div>
+<button class="primary" id="saveKitchen" type="button">حفظ بيانات المطبخ</button>
+<h3 class="section-title">التحديث والنسخ الاحتياطي</h3>
 <button class="primary" id="updateApp" type="button">تحديث التطبيق الآن</button>
 <p class="hint" id="updateStatus" aria-live="polite">اضغط هنا للتحقق من وجود تحديث وتثبيته.</p>
 <div class="actions"><button class="secondary" id="exportData">تصدير نسخة احتياطية</button><button class="secondary" id="restoreData" type="button">استعادة نسخة احتياطية</button></div>
@@ -243,4 +260,6 @@ $('undoRestore').onclick=()=>{
 };
 showUndo();
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));save();preview();
-</script></body></html>
+</script>
+<img id="invoicePrintImage" alt="">
+<script src="invoice.js"></script></body></html>
