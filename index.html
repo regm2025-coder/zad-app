@@ -26,6 +26,7 @@
 <button class="home-action" data-go="meals">تسجيل وجبات اليوم</button>
 <button class="home-action" data-go="payments">تسجيل تحصيل</button>
 <button class="home-action" data-go="expenses">إضافة مصروف</button>
+<button class="home-action" data-go="advisor" style="grid-column:1/-1">مستشار زاد الذكي</button>
 </div>
 </section>
 <section class="panel" id="accounts">
@@ -59,6 +60,15 @@
 <h3 class="section-title">آخر تسجيلات الوجبات والتحصيلات</h3><div id="mealList" class="empty">لا توجد تسجيلات بعد.</div>
 
 <div id="reportSummary" class="notice"></div>
+</section>
+<section class="panel" id="advisor">
+<h2 class="section-title">مستشار زاد الذكي</h2>
+<div class="notice">إجابات محسوبة على هاتفك من بياناتك. تعمل دون إنترنت، ولا يُرسل منها شيء.</div>
+<div class="actions"><button class="secondary" type="button" data-advisor="remaining">كم إجمالي المبالغ المتبقية؟</button></div>
+<div class="actions"><button class="secondary" type="button" data-advisor="late">من أكثر شخص تأخر في السداد؟</button></div>
+<div class="actions"><button class="secondary" type="button" data-advisor="expenses">كم بلغت مصروفاتي؟</button></div>
+<div class="actions"><button class="secondary" type="button" data-advisor="months">هل مبيعات هذا الشهر أفضل من الماضي؟</button></div>
+<div id="advisorAnswer" style="margin-top:14px"></div>
 </section>
 <section class="panel" id="settings">
 <h2 class="section-title">الإعدادات والنسخ الاحتياطي</h2>
@@ -243,4 +253,5 @@ $('undoRestore').onclick=()=>{
 };
 showUndo();
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));save();preview();
-</script></body></html>
+</script>
+<script src="advisor.js"></script></body></html>
