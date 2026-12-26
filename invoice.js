@@ -1,6 +1,6 @@
 // إعدادات المطبخ والفاتورة الأسبوعية. تُحفظ الإعدادات على هذا الهاتف فقط، بمفتاح مستقل عن بيانات النشاط.
 (function(){
-const KEY='zad_kitchen_v1',FIELDS=['name','owner','phone','amqi','basiri'];
+const KEY='zad_kitchen_v1',FIELDS=['name','owner','address','phone','amqi','basiri'];
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}};
 let kitchen=load();
 function store(next){try{localStorage.setItem(KEY,JSON.stringify(next));kitchen=next;return true}catch(e){alert('تعذر الحفظ: مساحة التخزين ممتلئة.');return false}}
@@ -30,28 +30,43 @@ function weekData(accountId,date){
  return{from:fromDay(sat),to:fromDay(sat+(friday.count?6:5)),rows,count:rows.reduce((s,r)=>s+r.count,0),total:rows.reduce((s,r)=>s+r.total,0)};
 }
 function printDates(){const now=new Date(),f=loc=>new Intl.DateTimeFormat(loc,{day:'numeric',month:'long',year:'numeric'}).format(now);return{hijri:f('ar-SA-u-ca-islamic-umalqura'),greg:f('ar-YE-u-ca-gregory').replace(/\s*م$/,'')+' م'}}
-const contactLines=()=>[kitchen.owner&&'صاحب المطبخ: '+kitchen.owner,kitchen.phone&&'الهاتف: '+kitchen.phone,kitchen.amqi&&'حساب العمقي: '+kitchen.amqi,kitchen.basiri&&'حساب الباسيري: '+kitchen.basiri].filter(Boolean);
+const contactLines=()=>[kitchen.address&&'العنوان: '+kitchen.address,kitchen.phone&&'الهاتف: '+kitchen.phone,kitchen.amqi&&'حساب العمقي: '+kitchen.amqi,kitchen.basiri&&'حساب البُسيري: '+kitchen.basiri].filter(Boolean);
 const rate=r=>r.rate===null?'—':money(r.rate);
 
 function draw(canvas,a,w,logo){
- const W=1240,H=1754,M=70,x=canvas.getContext('2d');canvas.width=W;canvas.height=H;x.direction='rtl';x.textBaseline='middle';
- const box=(l,t,wd,h,c)=>{x.fillStyle=c;x.fillRect(l,t,wd,h)},text=(s,px,py,size,color,align,max,bold)=>{x.font=(bold?'700 ':'400 ')+size+'px system-ui,Tahoma,Arial,sans-serif';x.fillStyle=color;x.textAlign=align||'right';x.fillText(s,px,py,max)};
- box(0,0,W,H,'#ffffff');box(0,0,W,390,'#1e2f4a');box(0,390,W,12,'#d4a24c');
- let right=W-M;
- if(logo){const size=240,k=Math.min(size/logo.width,size/logo.height);box(W-M-size,75,size,size,'#ffffff');x.drawImage(logo,W-M-size+(size-logo.width*k)/2,75+(size-logo.height*k)/2,logo.width*k,logo.height*k);right=W-M-size-40}
- const max=right-M;text(kitchen.name||'فاتورة المطبخ',right,100,64,'#ffffff','right',max,true);
- contactLines().forEach((l,i)=>text(l,right,178+i*50,32,'#e6edf7','right',max));
- text('فاتورة أسبوعية',W/2,465,48,'#1e2f4a','center',600,true);
- const d=printDates();box(M,520,W-2*M,150,'#f4efe4');
- text('المقاول: '+a.contractor,W-M-25,558,34,'#1e2f4a','right',590,true);text('الموقع: '+a.area+' — '+a.homeowner,W-M-25,625,30,'#3d4c63','right',590);
- text('تاريخ الطباعة',M+25,550,26,'#8a6d2f','left',400,true);text(d.hijri,M+25,595,29,'#1e2f4a','left',440);text(d.greg,M+25,640,29,'#1e2f4a','left',440);
- const cols=[260,240,280,320],head=['اليوم','عدد الأشخاص','المبلغ','المجموع'],rowH=86;let y=710;
- const line=(cells,bg,color,bold)=>{box(M,y,W-2*M,rowH,bg);let r=W-M;cells.forEach((c,i)=>{x.strokeStyle='#c9d1dd';x.lineWidth=2;x.strokeRect(r-cols[i],y,cols[i],rowH);text(c,r-cols[i]/2,y+rowH/2,33,color,'center',cols[i]-20,bold);r-=cols[i]});y+=rowH};
- line(head,'#2f6f62','#ffffff',true);
- w.rows.forEach((r,i)=>line([r.name,r.count?money(r.count).replace(/\s*ر\.ي.*$/,''):'—',r.count?rate(r):'—',r.count?money(r.total):'—'],i%2?'#eef3f8':'#ffffff','#1e2f4a'));
- box(M,y+24,W-2*M,110,'#1e2f4a');text('المجموع الكامل',W-M-35,y+79,40,'#ffffff','right',400,true);text(money(w.total),M+35,y+79,52,'#f2c76b','left',600,true);
- text('عدد الأشخاص خلال الأسبوع: '+new Intl.NumberFormat('ar-YE').format(w.count),W-M,y+185,30,'#3d4c63','right',700);
- text('شكراً لتعاملكم معنا',W/2,H-75,34,'#2f6f62','center',700,true);box(0,H-24,W,24,'#d4a24c');
+ const W=1240,H=1754,M=50,NAVY='#14284b',GOLD='#c99a3b',MINT='#e3f3e8',GREEN='#2f6f55',x=canvas.getContext('2d');canvas.width=W;canvas.height=H;x.direction='rtl';x.textBaseline='middle';
+ const box=(l,t,wd,h,c)=>{x.fillStyle=c;x.fillRect(l,t,wd,h)},frame=(l,t,wd,h,c,lw)=>{x.strokeStyle=c;x.lineWidth=lw;x.strokeRect(l,t,wd,h)};
+ const font=(size,bold)=>{x.font=(bold?'700 ':'500 ')+size+'px system-ui,Tahoma,Arial,sans-serif'};
+ // يصغّر الخط حتى يتسع النص دون أن ينضغط.
+ const text=(s,px,py,size,color,align,max,bold)=>{font(size,bold);while(max&&size>22&&x.measureText(s).width>max){size-=2;font(size,bold)}x.fillStyle=color;x.textAlign=align||'right';x.fillText(s,px,py,max)};
+ const lines=(s,size,max,bold)=>{font(size,bold);const out=[''];String(s).split(/\s+/).forEach(word=>{const next=(out[out.length-1]+' '+word).trim();if(x.measureText(next).width<=max||!out[out.length-1])out[out.length-1]=next;else out.push(word)});return out.length>2?[out[0],out.slice(1).join(' ')]:out};
+ box(0,0,W,H,'#ffffff');frame(18,18,W-36,H-36,NAVY,6);frame(30,30,W-60,H-60,GOLD,2);
+ // ---- الكليشة: اليمين بيانات المطبخ، الوسط الشعار، اليسار الحسابات ----
+ const top=M,hh=360,side=420,mid=W-2*M-2*side,rightC=W-M-side/2,leftC=M+side/2;
+ box(M,top,W-2*M,hh,MINT);box(M+side,top,mid,hh,'#ffffff');frame(M,top,W-2*M,hh,NAVY,4);
+ [M+side,W-M-side].forEach(v=>box(v-2,top,4,hh,GOLD));
+ const block=items=>{const total=items.reduce((n,i)=>n+i.h,0);let y=top+(hh-total)/2;items.forEach(i=>{text(i.s,i.x,y+i.h/2,i.size,i.color,'center',side-30,i.bold);y+=i.h})};
+ const right=[];lines(kitchen.name||'اسم المطبخ',52,side-30,true).forEach(s=>right.push({s,x:rightC,h:66,size:52,color:NAVY,bold:true}));
+ if(kitchen.address)lines(kitchen.address,34,side-30).forEach(s=>right.push({s,x:rightC,h:48,size:34,color:'#1f2f45'}));
+ if(kitchen.phone)right.push({s:'هاتف: '+kitchen.phone,x:rightC,h:64,size:38,color:GREEN,bold:true});
+ block(right);
+ const left=[];[['حساب العمقي',kitchen.amqi],['حساب البُسيري',kitchen.basiri]].forEach(([label,value])=>{if(value)left.push({s:label,x:leftC,h:52,size:34,color:GREEN,bold:true},{s:value,x:leftC,h:76,size:46,color:NAVY,bold:true})});
+ block(left);
+ const cx=W/2,cy=top+hh/2,size=mid-40;
+ if(logo){const k=Math.min(size/logo.width,size/logo.height);x.drawImage(logo,cx-logo.width*k/2,cy-logo.height*k/2,logo.width*k,logo.height*k)}
+ // ---- العنوان والبيانات ----
+ box(M,440,W-2*M,100,NAVY);box(M,540,W-2*M,8,GOLD);text('فاتورة الصبوح الأسبوعية',cx,492,58,'#ffffff','center',W-200,true);
+ const d=printDates();box(M,570,W-2*M,170,MINT);frame(M,570,W-2*M,170,GOLD,3);
+ text('المقاول: '+a.contractor,W-M-25,618,42,NAVY,'right',600,true);text('الموقع: '+a.area+' — '+a.homeowner,W-M-25,692,34,'#1f2f45','right',600);
+ text('تاريخ الطباعة',M+25,602,30,GREEN,'left',440,true);text(d.hijri,M+25,655,36,NAVY,'left',440,true);text(d.greg,M+25,706,36,NAVY,'left',440,true);
+ // ---- الجدول ----
+ const inner=W-2*M,cols=[270,250,280,inner-800],head=['اليوم','عدد الأشخاص','المبلغ','المجموع'],rowH=w.rows.length>6?84:92;let y=765;
+ const line=(cells,bg,color,fs,bold)=>{box(M,y,inner,rowH,bg);let r=W-M;cells.forEach((c,i)=>{frame(r-cols[i],y,cols[i],rowH,'#9fb3a8',2);text(c,r-cols[i]/2,y+rowH/2,fs,color,'center',cols[i]-20,bold||i===0);r-=cols[i]});y+=rowH};
+ line(head,NAVY,'#ffffff',38,true);
+ w.rows.forEach((r,i)=>line([r.name,r.count?new Intl.NumberFormat('ar-YE').format(r.count):'—',r.count?rate(r):'—',r.count?money(r.total):'—'],i%2?MINT:'#ffffff',NAVY,42));
+ box(M,y,inner,130,GOLD);frame(M,y,inner,130,NAVY,4);text('المجموع الكامل',W-M-35,y+67,50,NAVY,'right',450,true);text(money(w.total),M+35,y+67,66,NAVY,'left',600,true);
+ text('عدد الأشخاص خلال الأسبوع: '+new Intl.NumberFormat('ar-YE').format(w.count),cx,y+168,34,'#1f2f45','center',800);
+ text('شكراً لتعاملكم معنا',cx,H-80,40,GREEN,'center',700,true);
 }
 // ملف PDF من صفحة A4 واحدة تحوي صورة الفاتورة، دون مكتبات ودون إنترنت.
 function pdfBlob(canvas){
@@ -72,7 +87,7 @@ async function renderInvoice(){
  $('invoiceRange').textContent='الأسبوع المختار: من '+w.from+' إلى '+w.to+(w.total?'':' — لا توجد وجبات في هذا الأسبوع.')+(kitchen.name?'':' · أضف اسم مطبخك من الإعدادات.');
 }
 function invoiceText(){const{a,w}=current,d=printDates();
- return[kitchen.name||'فاتورة المطبخ',...contactLines(),'','فاتورة أسبوعية','تاريخ الطباعة: '+d.hijri+' — '+d.greg,'المقاول: '+a.contractor,'الموقع: '+a.area+' — '+a.homeowner,'',...w.rows.map(r=>r.name+': '+(r.count?r.count+' أشخاص × '+rate(r)+' = '+money(r.total):'—')),'','المجموع الكامل: '+money(w.total)].join('\n')}
+ return[kitchen.name||'فاتورة المطبخ',...contactLines(),'','فاتورة الصبوح الأسبوعية','تاريخ الطباعة: '+d.hijri+' — '+d.greg,'المقاول: '+a.contractor,'الموقع: '+a.area+' — '+a.homeowner,'',...w.rows.map(r=>r.name+': '+(r.count?r.count+' أشخاص × '+rate(r)+' = '+money(r.total):'—')),'','المجموع الكامل: '+money(w.total)].join('\n')}
 const fileName=()=>'invoice-'+current.w.from+'.pdf';
 function savePdf(){const u=URL.createObjectURL(pdfBlob($('invoiceCanvas'))),l=document.createElement('a');l.href=u;l.download=fileName();document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),10000)}
 $('openInvoice').onclick=()=>{if(!statementData(selectedAccountId))return;const t=new Date(today+'T00:00:00Z').getUTCDay();$('invoiceWeek').value=t===5?fromDay(toDay(today)-1):today;goTo('invoice');renderInvoice()};
@@ -83,6 +98,6 @@ window.addEventListener('afterprint',()=>document.body.classList.remove('printin
 $('invoicePdf').onclick=()=>{if(current)savePdf()};
 $('invoiceCopy').onclick=async()=>{if(!current)return;const t=invoiceText();try{await navigator.clipboard.writeText(t)}catch(e){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();const ok=document.execCommand('copy');x.remove();if(!ok){alert('تعذر النسخ.');return}}alert('تم نسخ الفاتورة.')};
 $('invoiceShare').onclick=async()=>{if(!current)return;const file=new File([pdfBlob($('invoiceCanvas'))],fileName(),{type:'application/pdf'});
- try{if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:'فاتورة أسبوعية'});else if(navigator.share)await navigator.share({title:'فاتورة أسبوعية',text:invoiceText()});else{savePdf();alert('المشاركة المباشرة غير متاحة في هذا المتصفح، فتم تنزيل ملف PDF لتشاركه يدوياً.')}}catch(e){if(e.name!=='AbortError'){savePdf();alert('تعذرت المشاركة، فتم تنزيل ملف PDF.')}}};
+ try{if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:'فاتورة الصبوح الأسبوعية'});else if(navigator.share)await navigator.share({title:'فاتورة الصبوح الأسبوعية',text:invoiceText()});else{savePdf();alert('المشاركة المباشرة غير متاحة في هذا المتصفح، فتم تنزيل ملف PDF لتشاركه يدوياً.')}}catch(e){if(e.name!=='AbortError'){savePdf();alert('تعذرت المشاركة، فتم تنزيل ملف PDF.')}}};
 window.zadInvoice={weekData};
 })();
